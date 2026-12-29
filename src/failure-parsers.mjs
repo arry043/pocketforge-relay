@@ -1,5 +1,6 @@
 const RULES = Object.freeze({
   npm: [
+    [/JavaScript heap out of memory/i, 'environment', 'npm-out-of-memory', 'Node ran out of heap memory during the npm build.'],
     [/\b(?:ERESOLVE|EAI_AGAIN|ENOTFOUND|ECONNRESET|ETIMEDOUT)\b/i, 'dependency', 'npm-dependency', 'npm could not resolve or download a dependency.'],
     [/\b(?:not ok|test failed|tests? failed)\b/i, 'test', 'npm-test', 'The npm test command reported a failure.'],
     [/\bcan only install packages when your package\.json and package-lock\.json\b/i, 'configuration', 'npm-lockfile', 'The npm lockfile is out of sync with package.json.'],
