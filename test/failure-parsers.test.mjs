@@ -59,6 +59,29 @@ test('classifies unaccepted Android SDK licenses before generic Gradle failures'
   );
 });
 
+test('classifies Node.js test runner summary failures as npm-test', () => {
+  const expected = {
+    tool: 'npm', category: 'test', code: 'npm-test', summary: 'The npm test command reported a failure.',
+  };
+  const logs = ['✖ adds numbers (1.3961ms)', 'ℹ tests 1', 'ℹ pass 0', 'ℹ fail 1'].map(message => ({ message }));
+  assert.deepEqual(classifyBuildFailure('npm-test', logs), expected);
+  assert.deepEqual(classifyBuildFailure('npm-test', [{ message: 'ℹ tests 12\r\nℹ fail 10\r\nℹ cancelled 0' }]), expected);
+  assert.deepEqual(classifyBuildFailure('npm-test', [{ message: 'not ok 1 - adds numbers' }]), expected);
+  assert.deepEqual(classifyBuildFailure('npm-test', [{ message: 'test failed' }]), expected);
+});
+
+test('ignores zero failure counts and non-summary log text', () => {
+  for (const message of [
+    'ℹ fail 0', 'ℹ fail 00', 'fail 10', 'debug: ℹ fail 10',
+    'ℹ fail 10 retries', 'ℹ fail 10.2', 'ℹ fail -1', 'other fail 10',
+  ]) {
+    assert.equal(classifyBuildFailure('npm-test', [{ message }]).code, 'npm-unknown', message);
+  }
+  assert.equal(classifyBuildFailure('npm-test', [{ message: 'ℹ fail 0' }, { message: 'npm error code EUSAGE' }]).code, 'npm-execution');
+  assert.equal(classifyBuildFailure('npm-test', [{ message: 'ℹ fail 10' }, { message: 'npm error code ERESOLVE' }]).code, 'npm-dependency');
+  assert.equal(classifyBuildFailure('cmake-release', [{ message: 'ℹ fail 10' }]).code, 'cmake-unknown');
+});
+
 test('classifies Node heap exhaustion as an environment failure', () => {
   const sample = 'FATAL ERROR: Reached heap limit Allocation failed - JavaScript heap out of memory';
   const expected = {
